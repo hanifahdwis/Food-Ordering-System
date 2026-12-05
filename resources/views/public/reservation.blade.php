@@ -94,8 +94,6 @@
 
         </section>
 
-        @include('public.modal.success-message');
-
     </div>
 
 @endsection

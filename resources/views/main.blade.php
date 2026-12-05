@@ -70,7 +70,9 @@
     </div>
 
     @include('public.partials.cart-drawer')
-
+    @include('public.partials.cart-drawer')
+    @include('public.partials.checkout-modal')
+    
     @yield('content')
 
     <div class="footer">

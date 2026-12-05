@@ -55,21 +55,10 @@
             <strong x-text="$store.cart.money($store.cart.total)"></strong>
         </div>
 
-        <label>
-            <span>Table No.</span>
-            <input type="text" inputmode="numeric" placeholder="e.g. 5" x-model.trim="$store.cart.tableNumber"
-                @input="$store.cart.error = ''">
-        </label>
-
-        <label>
-            <span>Contact number (optional)</span>
-            <input type="tel" placeholder="0123456789" x-model.trim="$store.cart.contact">
-        </label>
-
         <p class="cart-error" x-show="$store.cart.error" x-text="$store.cart.error" role="alert"></p>
 
-        <button type="button" class="confirm-btn" :disabled="!$store.cart.canCheckout" @click="$store.cart.checkout()">
-            <span x-text="$store.cart.busy ? 'Please wait...' : 'Confirm Order'"></span>
+        <button type="button" class="confirm-btn" :disabled="!$store.cart.canCheckout" @click="$dispatch('open-checkout')">
+            <span>Confirm Order</span>
         </button>
         <small>Please double check your order before confirming.</small>
     </div>
