@@ -2,18 +2,17 @@
 
 namespace App\Http\Controllers\Public;
 
-use App\Enums\OrderStatusEnum;
 use App\Enums\ReservationStatusEnum;
 use App\Http\Controllers\Controller;
-use App\Models\CustomerOrder;
-use App\Models\CustomerOrderDetail;
-use App\Models\DiningTable;
-use App\Models\FoodCategory;
-use App\Models\FoodMenu;
+use App\Http\Requests\CartRequest;
+use App\Http\Requests\CheckoutRequest;
 use App\Models\PromotionDiscount;
 use App\Models\PromotionEvent;
 use App\Models\Reservation;
+use App\Services\CartService;
+use App\Services\MenuService;
 use Carbon\Carbon;
+use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,9 +22,15 @@ use Illuminate\View\View;
 
 class PublicController extends Controller
 {
+    public function __construct(
+        private readonly MenuService $menuService,
+        private readonly CartService $cartService,
+    ) {
+    }
+
     public function home() : View
     {
-        $menu = FoodMenu::all();
+        $menu = $this->menuService->getMenus();
 
         return view('public.home', compact('menu'));
     }
@@ -38,9 +43,9 @@ class PublicController extends Controller
     */
     public function menu() : View
     {
-        $menu = FoodMenu::all();
+        $menu = $this->menuService->getMenus();
 
-        $category = FoodCategory::all();
+        $category = $this->menuService->getCategories();
 
         return view('public.menu', compact('menu', 'category'));
     }
@@ -88,7 +93,7 @@ class PublicController extends Controller
             $coupon[$event->id] = $eventCoupon;
         }
 
-        $menu = FoodMenu::where('price', '>', 27.00)->get();
+        $menu = $this->menuService->getPremiumMenus();
 
         return view('public.promotion', compact('promotion', 'coupon', 'menu'));
     }
@@ -117,19 +122,13 @@ class PublicController extends Controller
     */
     public function search(Request $request) : View
     {
-        $keyword = $request->input('search');
+        $keyword = (string) $request->input('search');
 
-        $search = FoodMenu::where(function ($query) use ($keyword) {
-            $query->where('name', 'like', '%' . $keyword . '%')
-            ->orWhere('price', 'like', '%' . $keyword . '%')
-            ->orWhereHas('foodCategory', function ($query) use ($keyword) {
-                $query->where('name', 'like', '%' . $keyword . '%');
-            });
-        })->get();
+        $menu = $this->menuService->search($keyword);
 
-        Log::info([$keyword, $search]);
+        $category = $this->menuService->getCategories();
 
-        return view('public.menu', ['menu' => $search]);
+        return view('public.menu', compact('menu', 'category', 'keyword'));
     }
 
 
@@ -138,78 +137,84 @@ class PublicController extends Controller
 
 
     /*
-    *  Function for add to cart
+    *  Cart: current content (used to render the drawer on every page)
     */
-    public function createOrder(Request $request) : JsonResponse
+    public function cart() : JsonResponse
     {
-        // Retrieve the JSON data from the request
-        $cartItem = $request->input('cartData');
-        $totalPrice = $request->input('totalAmount');
+        return response()->json($this->cartService->summary());
+    }
 
-        // Get table number input
-        $tableNumber = $request->input('table_number');
 
-        // Initialize contact as null
-        $contact = null;
 
-        // Check if contact field is filled
-        if ($request->filled('customer_contact')) {
-            $contact = $request->input('customer_contact');
-            //dd($contact);
-        }
 
-        // Get table record
-        $table = DiningTable::where('table_name', $tableNumber)->first();
 
-        // If table not exists
-        if (!$table) {
+    /*
+    *  Cart: add an item
+    */
+    public function addToCart(CartRequest $request) : JsonResponse
+    {
+        $this->cartService->add($request->integer('menu_id'), $request->integer('quantity', 1));
+
+        return response()->json($this->cartService->summary());
+    }
+
+
+
+
+
+    /*
+    *  Cart: set the quantity of an item
+    */
+    public function updateCartItem(CartRequest $request, int $menuId) : JsonResponse
+    {
+        $this->cartService->updateQuantity($menuId, $request->integer('quantity'));
+
+        return response()->json($this->cartService->summary());
+    }
+
+
+
+
+
+    /*
+    *  Cart: remove an item
+    */
+    public function removeCartItem(CartRequest $request, int $menuId) : JsonResponse
+    {
+        $this->cartService->remove($menuId);
+
+        return response()->json($this->cartService->summary());
+    }
+
+
+
+
+
+    /*
+    *  Confirm order: turn the cart into an order
+    */
+    public function createOrder(CheckoutRequest $request) : JsonResponse
+    {
+        try {
+            $this->cartService->checkout(
+                $request->input('table_number'),
+                $request->input('customer_contact')
+            );
+        } catch (DomainException $e) {
             return response()->json([
-                'validation-error-message' => 'Table does not exists. Plese enter a correct table number.',
+                'validation-error-message' => $e->getMessage(),
             ], 422);
         }
-
-        // If table is occupied
-        if ($table->isOccupied) {
-            return response()->json([
-                'validation-error-message' => 'Table is taken. Please enter another table number.',
-            ], 422);
-        }
-
-        // Table exists and table is not accupied then update isOccupied to true
-        $table->update(['isOccupied' => true]);
-
-        // Create order
-        $order = CustomerOrder::create([
-            'dining_table_id' => $table->id,
-            'order_total_price' => $totalPrice,
-            'isPaid' => false,
-            'order_status' => OrderStatusEnum::Preparing,
-            'customer_contact' => $contact,
-        ]);
-
-        // Get order id
-        $orderId = $order->id;
-
-        foreach ($cartItem as $item) {
-            // Create order details
-            $orderDetails = CustomerOrderDetail::create([
-                'order_id' => $orderId,
-                'food_id' => $item['id'],
-                'quantity' => $item['quantity'],
-                'total_price' => $item['eachTotalPrice'],
-            ]);
-        }
-
-        Log::info([$table, $order, $orderDetails]);
 
         return response()->json([
             'success-message' => 'Your order is being processed. Please wait 15 - 30 minutes for us to prepare your food.',
+            'cart' => $this->cartService->summary(),
         ]);
     }
 
 
 
-    
+
 
     /*
     *  Function for reservation

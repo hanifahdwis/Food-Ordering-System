@@ -8,10 +8,11 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
     <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
     <title>@yield('title', 'Home')</title>
 </head>
 
-<body>
+<body x-data>
 
     <div class="topbar">
 
@@ -53,9 +54,10 @@
                     </div>
                 </div>
 
-                <div class="cart">
+                <div class="cart" role="button" tabindex="0" aria-label="Open cart" @click.stop="$store.cart.toggle()"
+                    @keydown.enter="$store.cart.toggle()">
                     <i class='bx bx-cart'></i>
-                    <span class="cart-quantity" id="cart-quantity">0</span>
+                    <span class="cart-quantity" x-text="$store.cart.count">0</span>
                 </div>
 
                 <div class="company">
@@ -67,48 +69,7 @@
 
     </div>
 
-    <div class="cart-section">
-        <div class="header">
-            <span>Confirm Order</span>
-            <div class="close-cart">
-                <i class='bx bx-x'></i>
-            </div>
-        </div>
-
-        <div class="table-number">
-            <span>Table No.</span>
-            <input type="text" name="table_number" placeholder="0" required>
-            <div class="message"></div>
-            <div id="success-response" class="success-message"></div>
-            <div id="error-response" class="validation-error-message"></div>
-        </div>
-
-        <div class="main-section-order">
-            <span>Your Order</span>
-            <div class="cart-total">
-                <span id="cart-item-count">Total 0 item</span>
-                <span id="cart-total-amount">RM 0.00</span>
-            </div>
-        </div>
-
-        <div class="your-order">
-            <ul class="cart-list">
-                <li>
-                    <span class="empty">No item in cart</span>
-                </li>
-            </ul>
-        </div>
-
-        <div class="customer-contact">
-            <span>Your Contact Number</span>
-            <input type="text" name="customer_contact" placeholder="0123456789">
-        </div>
-
-        <div class="cart-button">
-            <span>Please make sure your purchase before confirm the order.</span>
-            <button type="button" class="confirm-order" disabled><span>Confirm Order</span></button>
-        </div>
-    </div>
+    @include('public.partials.cart-drawer')
 
     @yield('content')
 

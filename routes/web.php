@@ -39,7 +39,15 @@ Route::get('/about', [PublicController::class, 'about'])->name('about');
 Route::get('/promotion', [PublicController::class, 'promotion'])->name('promotion');
 Route::get('/reservation', [PublicController::class, 'reservation'])->name('reservation');
 
-// Add to cart
+// Cart (session based, JSON)
+Route::prefix('cart')->name('cart.')->group(function () {
+    Route::get('/', [PublicController::class, 'cart'])->name('index');
+    Route::post('/', [PublicController::class, 'addToCart'])->name('add');
+    Route::patch('/{menuId}', [PublicController::class, 'updateCartItem'])->whereNumber('menuId')->name('update');
+    Route::delete('/{menuId}', [PublicController::class, 'removeCartItem'])->whereNumber('menuId')->name('remove');
+});
+
+// Confirm order
 Route::post('/menu/create-order', [PublicController::class, 'createOrder'])->name('create-order');
 
 // Search

@@ -4,24 +4,15 @@
 document.addEventListener('DOMContentLoaded', () => {
     const topbar = document.querySelector('.topbar');
 
+    if (!topbar) return;
+
     window.addEventListener('scroll', () => {
-        if (window.scrollY > 0) {
-            topbar.classList.add('scrolled');
-        }
-        else {
-            topbar.classList.remove('scrolled');
-        }
+        topbar.classList.toggle('scrolled', window.scrollY > 0);
     });
 });
 /*
 *  ---------------------- End of Scrolling Top Bar ---------------------
 */
-
-
-
-
-
-
 
 
 /*
@@ -42,28 +33,29 @@ document.addEventListener('DOMContentLoaded', () => {
 */
 
 
-
 /*
 *  ------------------------------ Search -------------------------------------------
 */
 document.addEventListener('DOMContentLoaded', () => {
     const openSearch = document.getElementById('open-search');
     const searchBox = document.querySelector('.search-container');
-    const body = document.querySelector('body');
+    const searchBtn = document.getElementById('search-button');
+    const searchForm = document.getElementById('search-form');
+
+    if (!openSearch || !searchBox) return;
 
     openSearch.addEventListener('click', (event) => {
         event.stopPropagation();
         searchBox.classList.toggle('active');
     });
 
-    searchBox.addEventListener('click', (event) => {
-        event.stopPropagation();
-    });
+    searchBox.addEventListener('click', (event) => event.stopPropagation());
 
-    body.addEventListener('click', () => {
-        searchBox.classList.remove('active');
-    });
+    document.body.addEventListener('click', () => searchBox.classList.remove('active'));
 
+    if (searchBtn && searchForm) {
+        searchBtn.addEventListener('click', () => searchForm.submit());
+    }
 });
 /*
 *  ------------------------------ End of Search -------------------------------------
@@ -71,314 +63,152 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 /*
-*  -------------------------- Function to Click an Icon for Search ---------------------
+*  ---------------------------- Cart (Alpine.js store + Fetch API) ------------------------------
+*
+*  The cart lives on the server (session). Every action calls the JSON API and the
+*  response (items, count, total) replaces the local state, so prices in the drawer
+*  and the navbar badge update instantly without a page reload.
 */
-document.addEventListener('DOMContentLoaded', () => {
-    const searchBtn = document.getElementById('search-button');
+document.addEventListener('alpine:init', () => {
+    Alpine.store('cart', {
+        open: false,
+        items: [],
+        count: 0,
+        total: 0,
+        busy: false,
+        tableNumber: '',
+        contact: '',
+        error: '',
+        successMessage: '',
+        _seq: 0, // ignores out-of-order responses when the user taps + / - quickly
 
-    searchBtn.addEventListener('click', () => {
-        const search = document.getElementById('search-form');
-        search.submit();
+        init() {
+            this.refresh();
+        },
+
+        get canCheckout() {
+            return !this.busy && this.items.length > 0 && this.tableNumber !== '';
+        },
+
+        money(value) {
+            return 'RM ' + Number(value).toFixed(2);
+        },
+
+        toggle() {
+            this.open = !this.open;
+        },
+
+        close() {
+            this.open = false;
+        },
+
+        async request(method, url, body) {
+            const token = document.head.querySelector('meta[name="csrf-token"]')?.content;
+
+            const response = await fetch(url, {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token,
+                },
+                body: body ? JSON.stringify(body) : undefined,
+            });
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                const error = new Error(data.message || 'Something went wrong. Please try again.');
+                error.data = data;
+                throw error;
+            }
+
+            return data;
+        },
+
+        apply(cart) {
+            this.items = cart.items;
+            this.count = cart.count;
+            this.total = cart.total;
+        },
+
+        // Local recalculation, used for instant feedback before the server answers
+        recalc() {
+            this.items.forEach(item => item.subtotal = item.price * item.quantity);
+            this.count = this.items.reduce((sum, item) => sum + item.quantity, 0);
+            this.total = this.items.reduce((sum, item) => sum + item.subtotal, 0);
+        },
+
+        async sync(method, url, body) {
+            const seq = ++this._seq;
+
+            try {
+                const data = await this.request(method, url, body);
+                if (seq === this._seq) this.apply(data);
+            } catch (error) {
+                this.error = error.message;
+                await this.refresh();
+            }
+        },
+
+        async refresh() {
+            try {
+                this.apply(await this.request('GET', '/cart'));
+            } catch (error) {
+                // Keep the current state, the next action will retry
+            }
+        },
+
+        add(menuId, quantity = 1) {
+            this.error = '';
+            return this.sync('POST', '/cart', { menu_id: menuId, quantity });
+        },
+
+        setQuantity(menuId, quantity) {
+            const item = this.items.find(i => i.id === menuId);
+
+            if (!item || quantity < 1) return;
+
+            item.quantity = quantity;
+            this.recalc();
+
+            return this.sync('PATCH', `/cart/${menuId}`, { quantity });
+        },
+
+        remove(menuId) {
+            this.items = this.items.filter(i => i.id !== menuId);
+            this.recalc();
+
+            return this.sync('DELETE', `/cart/${menuId}`);
+        },
+
+        async checkout() {
+            if (!this.canCheckout) return;
+
+            this.busy = true;
+            this.error = '';
+
+            try {
+                const data = await this.request('POST', '/menu/create-order', {
+                    table_number: this.tableNumber,
+                    customer_contact: this.contact || null,
+                });
+
+                this.apply(data.cart);
+                this.tableNumber = '';
+                this.contact = '';
+                this.open = false;
+                this.successMessage = data['success-message'];
+            } catch (error) {
+                this.error = error.data?.['validation-error-message']
+                    || Object.values(error.data?.errors ?? {})[0]?.[0]
+                    || error.message;
+            } finally {
+                this.busy = false;
+            }
+        },
     });
 });
 /*
-*  ---------------------- End of Function to Click an Icon for Search -----------------------
-*/
-
-
-
-
-
-
-
-/*
-*  ---------------------------- Add to Cart ------------------------------
-*/
-document.addEventListener('DOMContentLoaded', (event) => {
-    const body = document.querySelector('body');
-    const cartSection = document.querySelector('.cart-section');
-    const openCart = document.querySelector('.cart');
-    const closeCart = document.querySelector('.close-cart');
-    const cartList = document.querySelector('.cart-list');
-    const addProduct = document.querySelectorAll('.add-to-cart');
-
-    // Initilize an empty cart object
-    const cart = JSON.parse(localStorage.getItem('cart')) || {};
-
-    // Get input in add-to-cart
-    const tableNumberInput = document.querySelector('input[name="table_number"]');
-    const customerContactInput = document.querySelector('input[name="customer_contact"]');
-    const confirmOrderBtn = document.querySelector('.confirm-order');
-
-    updateCart();
-    updateConfirmButtonState();
-
-    openCart.addEventListener('click', (event) => {
-        event.stopPropagation();
-        body.classList.add('cart-active');
-    });
-
-    closeCart.addEventListener('click', () => {
-        body.classList.remove('cart-active');
-    });
-
-    // Click outside cart section will close the cart
-    body.addEventListener('click', (event) => {
-        if (!cartSection.contains(event.target) && !event.target.classList.contains(openCart)) {
-            body.classList.remove('cart-active');
-        }
-    });
-
-    // Add product that user click into the cart
-    addProduct.forEach(button => {
-        button.addEventListener('click', () => {
-            const foodId = button.getAttribute('data-food-id');
-            const foodImage = button.getAttribute('data-food-image');
-            const foodName = button.getAttribute('data-food-name');
-            const foodPrice = button.getAttribute('data-food-price');
-
-            if (cart[foodId]) {
-                cart[foodId].quantity++;
-            }
-            else {
-                cart[foodId] = {
-                    image: foodImage,
-                    name: foodName,
-                    price: foodPrice,
-                    quantity: 1
-                }
-            }
-
-            // Save the updated cart to localStorage
-            localStorage.setItem('cart', JSON.stringify(cart));
-
-            updateCart();
-        });
-    });
-
-    // Make confirm button disable if input is not insert
-    tableNumberInput.addEventListener('input', () => {
-        // Check if the input value is empty
-        updateConfirmButtonState();
-    });
-
-    // Handle the minus button event
-    document.addEventListener('click', (event) => {
-        if (event.target.classList.contains('minus')) {
-            const foodId = event.target.getAttribute('data-food-id');
-            const quantityElement = document.querySelector(`[data-food-id="${foodId}"]`);
-
-            if (cart[foodId] && cart[foodId].quantity > 1) {
-                cart[foodId].quantity--;
-                quantityElement.textContent = cart[foodId].quantity;
-
-                // Save the updated cart to localStorage
-                localStorage.setItem('cart', JSON.stringify(cart));
-
-                updateCart();
-            }
-        }
-    });
-
-    // Handle the plus button event
-    document.addEventListener('click', (event) => {
-        if (event.target.classList.contains('plus')) {
-            const foodId = event.target.getAttribute('data-food-id');
-
-            if (cart[foodId]) {
-                cart[foodId].quantity++;
-
-                // Save the updated cart to localStorage
-                localStorage.setItem('cart', JSON.stringify(cart));
-
-                updateCart();
-            }
-        }
-    });
-
-    // Handle the listener for delete buttons
-    document.addEventListener('click', (event) => {
-        if (event.target.classList.contains('bx') || event.target.classList.contains('bxs-trash')) {
-            const foodId = event.target.getAttribute('data-food-id');
-
-            if (cart[foodId]) {
-                delete cart[foodId];
-
-                // Save the updated cart to localStorage
-                localStorage.setItem('cart', JSON.stringify(cart));
-                updateCart();
-
-                // Update the confirm button state when an item is deleted
-                updateConfirmButtonState();
-            }
-        }
-    });
-
-    // Function to update cart view
-    function updateCart() {
-        // Clear the existing cart list
-        cartList.innerHTML = '';
-
-        // Initialize total amount and total item count
-        let totalAmount = 0;
-        let totalItemCount = 0;
-
-        // Iterate through the cart object and add items to the cart list
-        for (const foodId in cart) {
-            const product = cart[foodId];
-
-            const listItem = document.createElement('li');
-
-            // Calculate the total price for each of the product based on quantity
-            const productTotalPrice = product.price * product.quantity;
-
-            listItem.innerHTML = `
-                <div class="product">
-                    <img src="${product.image}" alt="food-image">
-                    <span>${product.name}</span>
-                </div>
-                <div class="quantity-price">
-                    <span>${product.quantity}</span>
-                    <span>RM ${(productTotalPrice).toFixed(2)}</span>
-                </div>
-                <div class="action">
-                    <button type="button" class="minus" data-food-id="${foodId}">-</button>
-                    <span>${product.quantity}</span>
-                    <button type="button" class="plus" data-food-id="${foodId}">+</button>
-                </div>
-                <div class="delete">
-                    <button type="button" class="cart-list-delete">
-                        <i class='bx bxs-trash' data-food-id="${foodId}"></i>
-                    </button>
-                </div>
-            `;
-
-            cartList.appendChild(listItem);
-
-            // Calculate the item subtotal and add it to the total amount
-            const itemSubtotal = product.price * product.quantity;
-            totalAmount = totalAmount + itemSubtotal;
-
-            // Count the item quantity and add it to the total item count
-            totalItemCount = totalItemCount + product.quantity;
-        }
-
-        // Update the cart total amount and item count in the HTML
-        const cartTotalAmountElement = document.getElementById('cart-total-amount');
-        cartTotalAmountElement.textContent = `RM ${totalAmount.toFixed(2)}`;
-
-        const cartItemCountElement = document.getElementById('cart-item-count');
-        cartItemCountElement.textContent = `Total ${totalItemCount} items`;
-
-        const cartQuantity = document.getElementById('cart-quantity');
-        cartQuantity.textContent = totalItemCount;
-
-        updateConfirmButtonState();
-    }
-
-    // Function to update the state of the confirm button
-    function updateConfirmButtonState() {
-        const tableNumberValue = tableNumberInput.value.trim();
-        const isCartEmpty = Object.keys(cart).length === 0;
-
-        // Check if both table number is entered and cart is not empty
-        if (tableNumberValue !== '' && !isCartEmpty) {
-            confirmOrderBtn.disabled = false;
-        } else {
-            confirmOrderBtn.disabled = true;
-        }
-    }
-
-    // Send add-to-cart value to controller
-    confirmOrderBtn.addEventListener('click', () => {
-
-        // Initialize an empty array to collect cart data
-        const cartData = [];
-
-        // Initialize totalAmount
-        let totalAmount = 0;
-
-        // Get the values of table number input and customer contact input
-        const table_number = tableNumberInput.value;
-        const customer_contact = customerContactInput.value;
-
-        for (const foodId in cart) {
-            const product = cart[foodId];
-
-            // Calculate the total price for each product based on quantity
-            const eachTotalPrice = product.price * product.quantity;
-
-            // Add the product data to cartData array
-            cartData.push({
-                id: foodId,
-                image: product.image,
-                name: product.name,
-                price: product.price,
-                quantity: product.quantity,
-                eachTotalPrice: eachTotalPrice.toFixed(2),
-            });
-
-            // Add the eachTotalPrice to the totalAmount
-            totalAmount = (parseFloat(totalAmount) + parseFloat(eachTotalPrice)).toFixed(2);
-        }
-
-        // Get CSRF token form head tag
-        const csrfToken = document.head.querySelector("[name~=csrf-token][content]").content;
-
-        console.log('Sending fetch request...');
-        console.log('cartData:', cartData);
-
-        // Send an AJAX request to Laravel controller
-        fetch('/menu/create-order', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-            },
-            body: JSON.stringify({ cartData, totalAmount, table_number, customer_contact }),
-        })
-            .then(response => response.json())
-            .then(data => {
-                // Handle the response from controller
-                console.log(data);
-
-                const successModal = document.querySelector('.modal-success-message');
-                const successMessage = document.querySelector('.modal-success-message .message');
-                const error = document.getElementById('error-response');
-
-
-                if (data['success-message']) {
-
-                    // Use success message modal
-                    // Set the text content of the modal's success message element
-                    successMessage.textContent = data['success-message'];
-
-                    successModal.style.visibility = 'visible';
-                    successModal.style.opacity = '1';
-
-                    // Close modal button
-                    const closeModalBtn = successModal.querySelector('.close-modal');
-                    closeModalBtn.addEventListener('click', () => {
-                        successModal.style.visibility = 'hidden';
-                        successModal.style.opacity = '0';
-
-                        // Clear and reload page when click button okay
-                        localStorage.clear();
-                        updateCart();
-                        location.reload();
-                    });
-
-                } else if (data['validation-error-message']) {
-                    error.textContent = data['validation-error-message'];
-                    error.classList.remove('success');
-                    error.classList.add('error');
-                }
-            })
-            .catch(error => {
-                //console.error('Error: ', error);
-            });
-    });
-});
-/*
-*  -------------------------- End of Add to Cart -----------------------
+*  -------------------------- End of Cart -----------------------
 */
