@@ -6,13 +6,14 @@ use App\Enums\ReservationStatusEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CartRequest;
 use App\Http\Requests\CheckoutRequest;
+use App\Models\CustomerOrder;
 use App\Models\PromotionDiscount;
 use App\Models\PromotionEvent;
 use App\Models\Reservation;
 use App\Services\CartService;
+use App\Services\CheckoutService;
 use App\Services\MenuService;
 use Carbon\Carbon;
-use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -193,23 +194,44 @@ class PublicController extends Controller
     /*
     *  Confirm order: turn the cart into an order
     */
-    public function createOrder(CheckoutRequest $request) : JsonResponse
+    public function createOrder(CheckoutRequest $request, CheckoutService $checkout) : JsonResponse
     {
-        try {
-            $this->cartService->checkout(
-                $request->input('table_number'),
-                $request->input('customer_contact')
-            );
-        } catch (DomainException $e) {
-            return response()->json([
-                'validation-error-message' => $e->getMessage(),
-            ], 422);
-        }
+        // Validation is done by CheckoutRequest, business logic by CheckoutService
+        $order = $checkout->checkout(
+            $request->validated('table_number'),
+            $request->validated('customer_contact')
+        );
 
         return response()->json([
             'success-message' => 'Your order is being processed. Please wait 15 - 30 minutes for us to prepare your food.',
+            'order' => $this->receipt($order),
             'cart' => $this->cartService->summary(),
         ]);
+    }
+
+
+
+
+
+    /*
+    *  Build the data shown on the digital receipt
+    */
+    private function receipt(CustomerOrder $order) : array
+    {
+        return [
+            'code' => strtoupper(substr($order->id, -8)),
+            'table' => $order->diningTable->table_name,
+            'status' => $order->order_status->value,
+            'is_paid' => (bool) $order->isPaid,
+            'total' => number_format((float) $order->order_total_price, 2, '.', ''),
+            'estimate' => '15 - 30 minutes',
+            'created_at' => $order->created_at->format('d M Y, H:i'),
+            'items' => $order->customerOrderDetail->map(fn ($detail) => [
+                'name' => $detail->foodMenu->name,
+                'quantity' => $detail->quantity,
+                'total_price' => number_format((float) $detail->total_price, 2, '.', ''),
+            ])->values()->all(),
+        ];
     }
 
 

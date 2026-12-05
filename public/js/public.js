@@ -87,7 +87,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         get canCheckout() {
-            return !this.busy && this.items.length > 0 && this.tableNumber !== '';
+            return !this.busy && this.items.length > 0;
         },
 
         money(value) {
