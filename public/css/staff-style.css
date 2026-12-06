@@ -27,7 +27,7 @@
 
 body {
     width: 100%;
-    background: var(--grey);
+    background: #F4F5FA;
     position: relative;
 }
 
@@ -108,14 +108,15 @@ table tbody tr:nth-child(even) {
     position: fixed;
     top: 0;
     left: 0;
-    background: var(--dark);
+    background: linear-gradient(180deg, #1F2233 0%, #2B2F45 100%);
     width: 300px;
     height: 100%;
     z-index: 2000;
     overflow-x: hidden;
     scrollbar-width: none;
     transition: all 0.3s ease;
-    padding: 16px;
+    padding: 20px 16px;
+    box-shadow: 4px 0 24px rgba(31, 34, 51, 0.18);
 }
 
 .sidebar::-webkit-scrollbar {
@@ -138,88 +139,124 @@ table tbody tr:nth-child(even) {
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    gap: 20px;
+    gap: 6px;
 }
 
+/* Logo area */
 .sidebar .content ul a.logo {
     display: flex;
-    margin-bottom: 10px;
-    justify-content: flex-start;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--default);
+    font-weight: 600;
+    white-space: nowrap;
 }
 
 .sidebar .content ul a.logo img {
-    width: 30%;
-    height: 100%;
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    flex-shrink: 0;
 }
 
 .sidebar .content ul a.logo span {
-    margin-top: auto;
-    margin-bottom: auto;
+    font-size: 17px;
+    overflow: hidden;
 }
 
-
+/* Menu items: rounded pills */
 .sidebar .content li:nth-child(n+2),
 .sidebar .content li.logout {
-    height: 50px;
+    height: 48px;
     cursor: pointer;
-}
-
-.sidebar .content li.active {
-    border-left: 5px solid var(--glow);
-}
-
-.sidebar .content li.active a {
-    color: var(--glow);
+    border-radius: 12px;
+    transition: background 0.2s ease;
 }
 
 .sidebar .content li a,
 .sidebar .content li.logout form {
     display: flex;
+    align-items: center;
     height: 100%;
-    color: var(--light);
-    gap: 5px;
-    margin-left: 10px;
-    transition: all 0.3s ease;
+    gap: 14px;
+    padding: 0 14px;
+    color: #C9CCE0;
+    transition: color 0.2s ease;
 }
 
 .sidebar.close .content li a,
 .sidebar.close .content li.logout form {
-    width: calc(100% - (10px * 2));
-    transition: all 0.3s ease;
-}
-
-.sidebar .content li.logout button {
-    display: flex;
-    color: var(--danger);
-    background: transparent;
-    border: none;
     width: 100%;
-    cursor: pointer;
-    gap: 5px;
 }
 
 .sidebar .content li a i,
 .sidebar .content li.logout button i {
-    font-size: 24px;
-    margin-top: auto;
-    margin-bottom: auto;
+    font-size: 22px;
+    flex-shrink: 0;
 }
 
 .sidebar .content li a span,
 .sidebar .content li.logout button span {
-    font-size: 16px;
-    margin-top: auto;
-    margin-bottom: auto;
+    font-size: 15px;
+    font-weight: 500;
     white-space: nowrap;
     overflow-x: hidden;
-    transition: all 0.3s ease;
 }
 
-.sidebar .content li:nth-child(n+2):hover,
+.sidebar .content li:nth-child(n+2):hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.sidebar .content li:nth-child(n+2):hover a {
+    color: var(--default);
+}
+
+/* Active page: bright pill with white text (readable on dark background) */
+.sidebar .content li.active {
+    background: linear-gradient(135deg, #7C3AED 0%, #6A0DAD 100%);
+    box-shadow: 0 6px 16px rgba(106, 13, 173, 0.35);
+}
+
+.sidebar .content li.active a {
+    color: var(--default);
+    font-weight: 600;
+}
+
+.sidebar .content li.active:hover {
+    background: linear-gradient(135deg, #7C3AED 0%, #6A0DAD 100%);
+}
+
+/* Logout */
+.sidebar .content li.logout form {
+    padding: 0;
+}
+
+.sidebar .content li.logout button {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 14px;
+    color: #FCA5A5;
+    background: transparent;
+    border: none;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    font-family: inherit;
+}
+
 .sidebar .content li.logout:hover {
-    background: var(--light-glow);
+    background: rgba(239, 68, 68, 0.15);
 }
 
+.sidebar .content li.logout:hover button {
+    color: #FECACA;
+}
+
+/* Topbar: clean white bar with a thin border */
 .topbar {
     position: relative;
     top: 0;
@@ -227,9 +264,10 @@ table tbody tr:nth-child(even) {
     width: calc(100% - 300px);
     right: 0;
     background: var(--default);
-    height: 80px;
+    height: 72px;
     transition: all 0.3s ease;
-    box-shadow: 0 0 20px rgba(25, 118, 210, 0.5);
+    border-bottom: 1px solid var(--light-grey);
+    box-shadow: 0 1px 8px rgba(31, 34, 51, 0.05);
 }
 
 .sidebar.close~.topbar {
@@ -243,33 +281,54 @@ table tbody tr:nth-child(even) {
     height: 100%;
     justify-content: space-between;
     align-items: center;
-    padding: 0 12px 0 4px;
+    padding: 0 20px 0 12px;
 }
 
 .topbar .content i {
-    font-size: 36px;
+    font-size: 32px;
     cursor: pointer;
+    color: var(--dark);
+}
+
+.topbar .content .menu-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    transition: background 0.2s ease;
+}
+
+.topbar .content .menu-button:hover {
+    background: var(--light);
 }
 
 .topbar .content img.user-profile {
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
     object-fit: cover;
     cursor: pointer;
+    border: 2px solid var(--light-glow);
 }
 
 .topbar .content .user ul {
     display: flex;
     flex-direction: column;
-    width: 300px;
+    width: 260px;
     position: absolute;
-    background: var(--light);
+    background: var(--default);
     align-items: flex-start;
-    border-radius: 16px;
+    border-radius: 14px;
     right: 20px;
+    top: 64px;
     z-index: 1700;
-    transition: 0.5s;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(31, 34, 51, 0.18);
+    border: 1px solid var(--light-grey);
+    transition: 0.25s;
+    transform: translateY(-6px);
     visibility: hidden;
     opacity: 0;
 }
@@ -277,6 +336,7 @@ table tbody tr:nth-child(even) {
 .topbar .content .user ul.toggle-profile.active {
     visibility: visible;
     opacity: 1;
+    transform: translateY(0);
 }
 
 .topbar .content .user ul li {
@@ -289,21 +349,16 @@ table tbody tr:nth-child(even) {
     display: flex;
     width: 100%;
     cursor: pointer;
-    padding: 8px;
+    padding: 12px 16px;
     align-items: center;
     justify-content: flex-start;
     color: var(--dark);
-    gap: 10px;
-}
-
-.topbar .content .user ul li:first-child > a {
-    border-top-right-radius: 16px;
-    border-top-left-radius: 16px;
+    gap: 12px;
 }
 
 .topbar .content .user ul li a i,
 .topbar .content .user ul li button i {
-    font-size: 24px;
+    font-size: 22px;
     color: var(--dark);
 }
 
@@ -320,13 +375,13 @@ table tbody tr:nth-child(even) {
 .topbar .content .user ul li button {
     border: none;
     background: transparent;
-    border-bottom-left-radius: 16px;
-    border-bottom-right-radius: 16px;
+    border-top: 1px solid var(--light-grey);
+    font-family: inherit;
 }
 
 .topbar .content .user ul li a:hover,
 .topbar .content .user ul li button:hover {
-    background: var(--dark-grey);
+    background: var(--light);
 }
 /*
 *  ----------------------- End of Main ------------------------
@@ -752,151 +807,6 @@ table tbody tr:nth-child(even) {
 /*
 *  -------------------------- Customer Order Page ---------------------------
 */
-.customer-order-index main .content {
-    padding: 24px;
-}
-
-.customer-order-index main .content .header h1 {
-    font-size: 36px;
-    font-weight: 700;
-    color: var(--dark);
-}
-
-.customer-order-index main .content .statistic {
-    display: flex;
-    justify-content: space-evenly;
-    margin-top: 15px;
-    gap: 30px;
-}
-
-.customer-order-index main .content .statistic .item1,
-.customer-order-index main .content .statistic .item2 {
-    display: flex;
-    width: 100%;
-    height: 100px;
-    align-items: center;
-    justify-content: flex-start;
-    border: 1px solid var(--dark-grey);
-    border-radius: 5px;
-    background: var(--light);
-    padding: 16px;
-    gap: 20px;
-}
-
-.customer-order-index main .content .statistic .item1 i,
-.customer-order-index main .content .statistic .item2 i {
-    font-size: 48px;
-}
-
-.customer-order-index main .content .statistic .item1 i {
-    color: var(--success);
-}
-
-.customer-order-index main .content .statistic .item2 i {
-    color: var(--warning);
-}
-
-.customer-order-index main .content .statistic .item1 .data,
-.customer-order-index main .content .statistic .item2 .data {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-
-.customer-order-index main .content .statistic .item1 .data span.title,
-.customer-order-index main .content .statistic .item2 .data span.title {
-    font-size: 24px;
-    font-weight: 700;
-    color: var(--dark);
-}
-
-.customer-order-index main .content .statistic .item1 .data span.data,
-.customer-order-index main .content .statistic .item2 .data span.data {
-    font-size: 16px;
-    font-weight: 500;
-}
-
-.customer-order-index main .content .statistic .item1 .data span.data {
-    color: var(--success);
-}
-
-.customer-order-index main .content .statistic .item2 .data span.data {
-    color: var(--warning);
-}
-
-.customer-order-index main .content .bottom-section {
-    margin-top: 50px;
-    background: var(--light);
-    padding: 24px;
-    overflow-x: auto;
-    box-shadow: 0 5px 12px rgba(32, 32, 32, 0.3);
-}
-
-.customer-order-index main .content .bottom-section .table-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 60px;
-    color: var(--default);
-    background: var(--dark);
-    padding: 12px 24px;
-    border-top-left-radius: 5px;
-    border-top-right-radius: 5px;
-}
-
-.customer-order-index main .content .bottom-section .table-top h3 {
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--light);
-}
-
-.customer-order-index main .content .bottom-section .table-top .button {
-    display: flex;
-    gap: 10px;
-}
-
-.customer-order-index main .content .bottom-section .table-top .button a {
-    display: flex;
-    height: 35px;
-    align-items: center;
-    justify-content: center;
-    color: var(--light);
-    padding: 5px 18px;
-    gap: 5px;
-}
-
-.customer-order-index main .content .bottom-section .table-top .button a.add {
-    background: var(--success);
-}
-
-.customer-order-index main .content .bottom-section .table-top .button a i {
-    font-size: 20px;
-}
-
-.customer-order-index main .content .bottom-section .table-top .button a span {
-    font-size: 16px;
-    margin-top: auto;
-    margin-bottom: auto;
-}
-
-.customer-order-index main .content .bottom-section table td button {
-    border: none;
-    cursor: pointer;
-    background: transparent;
-}
-
-.customer-order-index main .content .bottom-section table td button i {
-    color: var(--primary);
-}
-
-.customer-order-index main .content .bottom-section table td button span {
-    color: var(--primary);
-}
-
-.customer-order-index main .content .bottom-section table td button span:hover {
-    text-decoration: underline;
-}
-
 .customer-order-create main .content {
     padding: 24px;
 }
@@ -1020,168 +930,6 @@ table tbody tr:nth-child(even) {
     font-size: 18px;
     font-weight: 700;
     color: var(--light);
-}
-
-.modal-edit-order {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: rgba(0, 0, 0, 0.8);
-    transition: opacity 500ms;
-    visibility: hidden;
-    opacity: 0;
-}
-
-.modal-edit-order .wrapper {
-    margin: 70px auto;
-    padding: 20px;
-    background: var(--grey);
-    border-radius: 5px;
-    width: 50%;
-    position: relative;
-    transition: all 5s ease-in-out;
-}
-
-.modal-edit-order .wrapper h2 {
-    margin-top: 0;
-    color: var(--dark);
-}
-
-.modal-edit-order .wrapper i {
-    display: flex;
-    position: absolute;
-    top: 20px;
-    right: 30px;
-    transition: all 20ms;
-    font-size: 30px;
-    font-weight: 700;
-    color: var(--dark);
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-}
-
-.modal-edit-order .wrapper .content {
-    max-height: 30%;
-    overflow: auto;
-}
-
-.modal-edit-order .wrapper .content .container {
-    padding: 20px 0 0;
-}
-
-.modal-edit-order .wrapper .content .container .input-data {
-    display: flex;
-    justify-content: space-between;
-    gap: 50px;
-    margin-bottom: 20px;
-}
-
-.modal-edit-order .wrapper .content .container .input-data span,
-.modal-edit-order .wrapper .content .container .order-status span,
-.modal-edit-order .wrapper .content .container .food-list-order span {
-    font-size: 16px;
-    font-weight: 500;
-    color: var(--dark);
-}
-
-.modal-edit-order .wrapper .content .container .order-status,
-.modal-edit-order .wrapper .content .container .food-list-order {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    margin-bottom: 20px;
-}
-
-.modal-edit-order .wrapper .content .container .order-status .status {
-    display: flex;
-    justify-content: space-between;
-}
-
-.modal-edit-order .wrapper .content .container .order-status .status span.data {
-    border-radius: 30px;
-    text-align: center;
-    color: var(--light);
-    padding: 2px 16px;
-    background: var(--warning);
-}
-
-.modal-edit-order .wrapper .content .container .order-status .status span.data.completed {
-    border-radius: 30px;
-    text-align: center;
-    color: var(--light);
-    padding: 2px 16px;
-    background: var(--success);
-}
-
-.modal-edit-order .wrapper .content .container .order-status .status span.edit {
-    display: flex;
-    cursor: pointer;
-    color: var(--success);
-    align-items: center;
-    justify-content: center;
-}
-
-.modal-edit-order .wrapper .content .container .order-status .status span.edit:hover {
-    text-decoration: underline;
-}
-
-.modal-edit-order .wrapper .content .container .food-list-order .list {
-    display: flex;
-    justify-content: flex-start;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-.modal-edit-order .wrapper .content .container .food-list-order .list span {
-    background: transparent;
-    color: var(--glow);
-}
-
-.modal-edit-order .wrapper .content .container .button-section {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-}
-
-.modal-edit-order .wrapper .content .container .button-section input,
-.modal-edit-order .wrapper .content .container .button-section button {
-    margin-top: 50px;
-    border: none;
-    width: 40%;
-    height: 40px;
-    padding: 5px;
-    font-size: 16px;
-    color: var(--light);
-    background: var(--primary);
-    cursor: pointer;
-}
-
-.modal-edit-order .wrapper .content .container .button-section button {
-    background: var(--danger);
-}
-
-.modal-edit-order .wrapper .content .container .button-section input:hover {
-    background: var(--primary);
-    opacity: 0.9;
-}
-
-.modal-edit-order .wrapper .content .container .button-section button:hover {
-    background: var(--danger);
-    opacity: 0.9;
-}
-
-.modal-edit-order .wrapper .content .container .button-section input:disabled {
-    background: var(--dark-grey);
-    color: var(--light);
-    cursor: default;
-}
-
-.modal-edit-order .wrapper .content .container .button-section input:disabled:hover {
-    background: var(--dark-grey);
-    opacity: 1;
 }
 /*
 *  -------------------------- End of Customer Order Page ----------------------------

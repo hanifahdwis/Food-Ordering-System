@@ -2,25 +2,34 @@
 
 namespace App\Http\Controllers\Staff\Order;
 
-use App\Enums\OrderStatusEnum;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\UpdateOrderStatusRequest;
 use App\Models\CustomerOrder;
 use App\Models\DiningTable;
 use App\Models\RestaurantItem;
+use App\Services\StaffOrderService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
-class OrderControler extends Controller
+class OrderController extends Controller
 {
+    public function __construct(private readonly StaffOrderService $orders)
+    {
+    }
+
+    /*
+    *  Order queue: orders that are still being prepared, shown as cards
+    */
     public function index() : View
     {
-        $order = CustomerOrder::with(['diningTable', 'customerOrderDetail.foodMenu'])
-        ->where('order_status', OrderStatusEnum::Preparing)->paginate(10);
-
-        return view('company.staff.order.index', ['customerOrder' => $order]);
+        return view('company.staff.order.index', [
+            'customerOrder' => $this->orders->activeQueue(),
+            'summary' => $this->orders->summary(),
+        ]);
     }
 
 
@@ -71,7 +80,7 @@ class OrderControler extends Controller
         // Check if all dining table is registered or not
         if ($tableRegistered > $tableQuantity) {
             return back()->withErrors([
-                'validation-error-message' => 'All table registered already. Cannot registered more than table have.'
+                'validation-error-message' => 'Semua meja sudah terdaftar. Jumlah meja tidak boleh melebihi stok meja restoran.'
             ])->withInput();
         }
 
@@ -80,7 +89,7 @@ class OrderControler extends Controller
 
         if ($exists) {
             return back()->withErrors([
-                'validation-error-message' => 'Table number is already registered. Please enter other number.'
+                'validation-error-message' => 'Nomor meja sudah terdaftar. Silakan masukkan nomor lain.'
             ])->withInput();
         }
 
@@ -91,7 +100,7 @@ class OrderControler extends Controller
 
         Log::info($created);
 
-        return back()->with('success-message', 'Table number successfully registered.');
+        return back()->with('success-message', 'Nomor meja berhasil didaftarkan.');
     }
 
 
@@ -99,22 +108,27 @@ class OrderControler extends Controller
 
 
     /*
-    *  Function to update order status resource
+    *  Change the status of one order (e.g. "Tandai Selesai").
+    *  Answers JSON for fetch() requests and redirects for a normal form post.
     */
-    public function updateStatus($id) : RedirectResponse
-    {   
-        // Find order id
-        $order = CustomerOrder::findOrFail($id);
+    public function updateStatus(UpdateOrderStatusRequest $request, CustomerOrder $order) : JsonResponse|RedirectResponse
+    {
+        $order = $this->orders->changeStatus($order, $request->status());
 
-        $order->update(['order_status' => OrderStatusEnum::Completed]);
+        $message = "Pesanan meja {$order->diningTable?->table_name} ditandai {$order->order_status->label()}.";
 
-        // Get dining table based on order id
-        $diningTable = $order->diningTable;
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $message,
+                'order' => [
+                    'id' => $order->id,
+                    'status' => $order->order_status->value,
+                    'status_label' => $order->order_status->label(),
+                ],
+                'summary' => $this->orders->summary(),
+            ]);
+        }
 
-        $diningTable->update(['isOccupied' => false]);
-
-        Log::info([$order, $diningTable]);
-
-        return back()->with('success-message', 'Order status updated successfully.');
+        return back()->with('success-message', $message);
     }
 }

@@ -14,7 +14,7 @@ use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\Public\PublicController;
-use App\Http\Controllers\Staff\Order\OrderControler;
+use App\Http\Controllers\Staff\Order\OrderController;
 use App\Http\Controllers\Staff\Profile\StaffProfileController;
 use App\Http\Controllers\Staff\Reservation\ReservationController;
 use App\Http\Controllers\Staff\StaffController;
@@ -71,7 +71,7 @@ Route::post('/register', [RegistrationController::class, 'store']);
 Route::get('/forgot-password', [ForgotPasswordController::class, 'index'])->name('forgot-password');
 
 // Route for admin
-Route::prefix('admin')->middleware('auth', 'isAdmin')->group(function () {
+Route::prefix('admin')->middleware(['auth', 'isAdmin'])->group(function () {
     Route::get('/dashboard', [AdminController::class, 'index'])->name('admin-dashboard');
 
     // Staff account module
@@ -134,7 +134,7 @@ Route::prefix('admin')->middleware('auth', 'isAdmin')->group(function () {
 });
 
 // Route for staff
-Route::prefix('staff')->middleware('auth', 'isStaff')->group(function () {
+Route::prefix('staff')->middleware(['auth', 'isStaff'])->group(function () {
     Route::get('/dashboard', [StaffController::class, 'index'])->name('staff-dashboard');
 
     // Profile module
@@ -144,15 +144,14 @@ Route::prefix('staff')->middleware('auth', 'isStaff')->group(function () {
     ]);
 
     // Order module
-    Route::resource('/customer-order', OrderControler::class)->names([
+    Route::resource('/customer-order', OrderController::class)->names([
         'index' => 'customer-order',
         'create' => 'customer-order-create',
         'show' => 'customer-order-show',      // Not used yet
         'edit' => 'customer-order-edit',      // Not used yet
     ]);
-
-    Route::put('/customer-order/update-order/{id}', [OrderControler::class, 'updateStatus'])->name('update-order');
-
+    
+    Route::patch('/customer-order/{order}/status', [OrderController::class, 'updateStatus'])->name('update-order');
 
     // Reservation module
     Route::resource('/customer-reservation', ReservationController::class)->names([

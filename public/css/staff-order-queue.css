@@ -1,0 +1,337 @@
+/*
+*  ------------------------ Order Queue (Staff > Orders) ------------------------
+*  Card layout for the kitchen / cashier order queue.
+*/
+.order-queue-page main {
+    padding: 24px;
+}
+
+/* Header */
+.queue-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.queue-header h1 {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--dark);
+}
+
+.queue-header p {
+    color: #6B7280;
+    margin-top: 4px;
+}
+
+.queue-header__action {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: var(--primary);
+    color: var(--default);
+    font-weight: 600;
+}
+
+.queue-header__action:hover {
+    opacity: 0.9;
+}
+
+/* Summary boxes */
+.queue-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.queue-summary__item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    border-radius: 12px;
+    background: var(--default);
+    box-shadow: 0 2px 8px rgba(32, 32, 32, 0.08);
+}
+
+.queue-summary__item i {
+    font-size: 2.4rem;
+}
+
+.queue-summary__item--pending i { color: #B45309; }
+.queue-summary__item--done i { color: var(--success); }
+
+.queue-summary__label {
+    display: block;
+    font-size: 14px;
+    color: #6B7280;
+}
+
+.queue-summary__value {
+    display: block;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--dark);
+}
+
+/* Card grid */
+.queue-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+.order-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--default);
+    border-radius: 12px;
+    border-top: 6px solid #F59E0B;
+    box-shadow: 0 2px 10px rgba(32, 32, 32, 0.1);
+    overflow: hidden;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.order-card.is-done {
+    border-top-color: var(--success);
+    opacity: 0;
+    transform: scale(0.96);
+}
+
+.order-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 16px 8px;
+}
+
+.order-card__table {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+}
+
+.order-card__table-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #6B7280;
+}
+
+.order-card__table-number {
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--dark);
+}
+
+/* Status badge */
+.badge {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.badge--preparing {
+    background: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #F59E0B;
+}
+
+.badge--completed {
+    background: #DCFCE7;
+    color: #166534;
+    border: 1px solid #22C55E;
+}
+
+.order-card__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 16px 12px;
+    font-size: 13px;
+    color: #4B5563;
+}
+
+.order-card__meta .bx {
+    font-size: 1rem;
+    vertical-align: -2px;
+}
+
+/* Payment stamp*/
+.paid {
+    display: inline-block;
+    padding: 3px 10px;
+    border: 3px double currentColor;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.9;
+    background: transparent;
+    mix-blend-mode: multiply;
+}
+
+.paid--yes { color: #15803D; }
+.paid--no { color: #B91C1C; }
+
+.order-card__items {
+    flex: 1;
+    margin: 0 16px;
+    padding: 12px 0;
+    border-top: 1px dashed var(--light-grey);
+    border-bottom: 1px dashed var(--light-grey);
+}
+
+.order-card__items li {
+    display: flex;
+    gap: 10px;
+    padding: 4px 0;
+    font-size: 15px;
+    color: var(--dark);
+}
+
+.order-card__items .qty {
+    min-width: 32px;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.order-card__foot {
+    padding: 12px 16px 16px;
+}
+
+.order-card__info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    font-size: 14px;
+}
+
+.order-card__info .total {
+    font-weight: 700;
+    color: var(--dark);
+}
+
+.order-card__meta .contact {
+    color: #4B5563;
+}
+
+.order-card__meta .contact .bx {
+    font-size: 1rem;
+    vertical-align: -2px;
+}
+
+/* Buttons */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn[hidden] {
+    display: none;
+}
+
+.btn:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.btn .bx {
+    font-size: 1.3rem;
+}
+
+.btn--done {
+    width: 100%;
+    background: var(--success);
+    color: var(--default);
+}
+
+.btn--done:hover { background: #2E7D32; }
+
+.order-card__confirm {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--dark);
+}
+
+.order-card__confirm[hidden] {
+    display: none;
+}
+
+.order-card__confirm span {
+    flex: 1;
+}
+
+.btn--yes { background: var(--success); color: var(--default); }
+.btn--no { background: var(--light-grey); color: var(--dark); }
+
+.queue-empty {
+    text-align: center;
+    padding: 48px 16px;
+    color: #6B7280;
+}
+
+.queue-empty[hidden] {
+    display: none;
+}
+
+.queue-empty .bx {
+    font-size: 3.5rem;
+    color: var(--success);
+}
+
+.queue-empty h3 {
+    margin: 8px 0 4px;
+    color: var(--dark);
+}
+
+.queue-pagination {
+    margin-top: 24px;
+}
+
+.queue-toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 3000;
+    max-width: 360px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: var(--dark);
+    color: var(--default);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+    font-size: 14px;
+}
+
+.queue-toast--error {
+    background: var(--danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .order-card {
+        transition: none;
+    }
+}
