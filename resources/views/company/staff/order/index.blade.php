@@ -1,12 +1,16 @@
 @extends('company.staff.main')
 
-@section('title', 'Customer Orders')
+@section('title', 'Antrean Pesanan')
+
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/staff-order-queue.css') }}">
+@endpush
 
 @section('content')
 
     <section>
 
-        <div class="customer-order-index">
+        <div class="order-queue-page">
 
             <main>
 
@@ -14,101 +18,122 @@
                     <div class="success-message left-green">
                         <i class='bx bxs-check-circle'></i>
                         <div class="text">
-                            <span>Success</span>
+                            <span>Berhasil</span>
                             <span class="message">{{ session('success-message') }}</span>
                         </div>
                     </div>
                 @endif
 
-                <div class="content">
-
-                    <div class="header">
-                        <h1>Manage Customer Orders</h1>
+                @if ($errors->has('status'))
+                    <div class="error-message left-red">
+                        <i class='bx bxs-error-circle'></i>
+                        <div class="text">
+                            <span>Gagal</span>
+                            <span class="message">{{ $errors->first('status') }}</span>
+                        </div>
                     </div>
+                @endif
 
-                    <div class="statistic">
+                {{-- Small toast used by staff.js after a status change --}}
+                <div class="queue-toast" id="queue-toast" role="status" aria-live="polite" hidden></div>
 
-                        <div class="item1">
-                            <i class='bx bxs-check-circle'></i>
-                            <div class="data">
-                                <span class="title">Total Orders Completed ({{ date('j M', strtotime(now())) }})</span>
-                                <span class="data">Total of 51 Order</span>
-                            </div>
-                        </div>
-
-                        <div class="item2">
-                            <i class='bx bxs-info-circle'></i>
-                            <div class="data">
-                                <span class="title">Total Orders Pending ({{ date('j M', strtotime(now())) }})</span>
-                                <span class="data">51 Still Pending</span>
-                            </div>
-                        </div>
-
-                        <div class="item"></div>
+                <div class="queue-header">
+                    <div>
+                        <h1>Antrean Pesanan</h1>
+                        <p>Pesanan paling lama ada di urutan pertama.</p>
                     </div>
+                    <a href="{{ route('customer-order-create') }}" class="queue-header__action">
+                        <i class='bx bxs-plus-circle'></i><span>Kelola Meja</span>
+                    </a>
+                </div>
 
-                    <div class="bottom-section">
-
-                        <div class="table-top">
-                            <h3>Manage Orders</h3>
-                            <div class="button">
-                                <a href="{{ route('customer-order-create') }}" class="add"><i
-                                        class='bx bxs-plus-circle'></i><span>Check Table</span></a>
-                            </div>
+                <div class="queue-summary">
+                    <div class="queue-summary__item queue-summary__item--pending">
+                        <i class='bx bxs-time-five'></i>
+                        <div>
+                            <span class="queue-summary__label">Menunggu disiapkan</span>
+                            <span class="queue-summary__value" data-summary="pending">{{ $summary['pending'] }}</span>
                         </div>
+                    </div>
+                    <div class="queue-summary__item queue-summary__item--done">
+                        <i class='bx bxs-check-circle'></i>
+                        <div>
+                            <span class="queue-summary__label">Selesai hari ini ({{ now()->locale('id')->translatedFormat('j M') }})</span>
+                            <span class="queue-summary__value" data-summary="completed_today">{{ $summary['completed_today'] }}</span>
+                        </div>
+                    </div>
+                </div>
 
-                        <table>
+                <div class="queue-grid" id="order-queue">
+                    @foreach ($customerOrder as $order)
+                        <article class="order-card" data-order-card data-order-id="{{ $order->id }}">
 
-                            <thead>
-                                <tr>
-                                    <th><input type="checkbox"></th>
-                                    <th>Table Number</th>
-                                    <th>Food Order</th>
-                                    <th>Order Status</th>
-                                    <th>Paid Status</th>
-                                    <th>Customer Contact No.</th>
-                                    <th></th>
-                                </tr>
-                            </thead>
+                            <header class="order-card__head">
+                                <div class="order-card__table">
+                                    <span class="order-card__table-label">Meja</span>
+                                    <span class="order-card__table-number">{{ $order->diningTable?->table_name ?? '-' }}</span>
+                                </div>
+                                <span class="badge {{ $order->order_status->badgeClass() }}" data-status-badge>
+                                    {{ $order->order_status->label() }}
+                                </span>
+                            </header>
 
-                            <tbody>
-                                @foreach ($customerOrder as $order)
-                                    <tr>
-                                        <td><input type="checkbox"></td>
-                                        <td>{{ $order->diningTable->table_name }}</td>
-                                        <td>
-                                            @foreach ($order->customerOrderDetail as $orderDetail)
-                                                {{ Str::limit($orderDetail->foodMenu->name, 10) }}
-                                                @if (!$loop->last)
-                                                    ,
-                                                @endif
-                                            @endforeach
-                                        </td>
-                                        <td>{{ $order->order_status }}</td>
-                                        <td>
-                                            @if ($order->isPaid)
-                                                True
-                                            @else
-                                                False
-                                            @endif
-                                        </td>
-                                        <td>{{ $order->customer_contact }}</td>
-                                        <td>
-                                            <button class="modal-button">
-                                                <i class='bx bxs-pencil'></i>
-                                                <span>Edit</span>
-                                            </button>
-                                        </td>
-                                    </tr>
+                            <div class="order-card__meta">
+                                <span title="{{ $order->created_at?->format('d M Y H:i') }}">
+                                    <i class='bx bx-time'></i> {{ $order->created_at?->locale('id')->diffForHumans() }}
+                                </span>
+                                @if ($order->customer_contact)
+                                    <span class="contact"><i class='bx bxs-phone'></i> {{ $order->customer_contact }}</span>
+                                @endif
+                            </div>
+
+                            <ul class="order-card__items">
+                                @foreach ($order->orderDetails as $detail)
+                                    <li>
+                                        <span class="qty">{{ $detail->quantity }}x</span>
+                                        <span class="name">{{ $detail->foodMenu?->name ?? 'Menu dihapus' }}</span>
+                                    </li>
                                 @endforeach
-                            </tbody>
+                            </ul>
 
-                        </table>
+                            <footer class="order-card__foot">
+                                <div class="order-card__info">
+                                    <span class="total">RM {{ number_format($order->order_total_price, 2) }}</span>
+                                    <span class="paid {{ $order->isPaid ? 'paid--yes' : 'paid--no' }}">
+                                        {{ $order->isPaid ? 'Lunas' : 'Belum bayar' }}
+                                    </span>
+                                </div>
 
-                        @include('company.staff.order.modal.edit')
+                                {{-- Works without JavaScript too; staff.js turns it into a fetch() call --}}
+                                <form action="{{ route('update-order', $order) }}" method="POST" class="order-card__form" data-complete-form>
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="status" value="{{ \App\Enums\OrderStatusEnum::Completed->value }}">
 
-                    </div>
+                                    <button type="submit" class="btn btn--done" data-complete-button>
+                                        <i class='bx bx-check'></i><span>Tandai Selesai</span>
+                                    </button>
 
+                                    <div class="order-card__confirm" data-confirm hidden>
+                                        <span>Yakin sudah selesai?</span>
+                                        <button type="button" class="btn btn--yes" data-confirm-yes>Ya</button>
+                                        <button type="button" class="btn btn--no" data-confirm-no>Batal</button>
+                                    </div>
+                                </form>
+                            </footer>
+
+                        </article>
+                    @endforeach
+                </div>
+
+                <div class="queue-empty" id="queue-empty" @if ($customerOrder->isNotEmpty()) hidden @endif>
+                    <i class='bx bx-party'></i>
+                    <h3>Tidak ada pesanan dalam antrean</h3>
+                    <p>Semua pesanan sudah selesai. Pesanan baru akan muncul di sini.</p>
+                </div>
+
+                <div class="queue-pagination">
+                    {{ $customerOrder->links('company.partials.paginator') }}
                 </div>
 
             </main>

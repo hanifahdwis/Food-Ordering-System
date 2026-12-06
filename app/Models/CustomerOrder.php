@@ -25,9 +25,17 @@ class CustomerOrder extends Model
         'order_status' => OrderStatusEnum::class,
     ];
 
-    public function customerOrderDetail() : HasMany
+    public function orderDetails() : HasMany
     {
         return $this->hasMany(CustomerOrderDetail::class, 'order_id');
+    }
+
+    /**
+     * @deprecated Use orderDetails(). Kept so older code keeps working.
+     */
+    public function customerOrderDetail() : HasMany
+    {
+        return $this->orderDetails();
     }
 
     public function diningTable() : BelongsTo

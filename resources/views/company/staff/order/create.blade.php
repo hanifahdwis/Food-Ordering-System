@@ -1,6 +1,6 @@
 @extends('company.staff.main')
 
-@section('title', 'Create')
+@section('title', 'Kelola Meja')
 
 @section('content')
 
@@ -14,7 +14,7 @@
                     <div class="success-message left-green">
                         <i class='bx bxs-check-circle'></i>
                         <div class="text">
-                            <span>Success</span>
+                            <span>Berhasil</span>
                             <span class="message">{{ session('success-message') }}</span>
                         </div>
                     </div>
@@ -23,7 +23,7 @@
                 <div class="content">
 
                     <div class="header">
-                        <h1>Create Dining Table No.</h1>
+                        <h1>Tambah Nomor Meja</h1>
                     </div>
 
                     <form action="{{ route('customer-order.store') }}" method="POST">
@@ -33,11 +33,11 @@
                         <div class="create-section">
 
                             <div class="header">
-                                <h4>Dining Table Details</h4>
+                                <h4>Detail Meja</h4>
                             </div>
 
-                            <span class="star">Table No.</span>
-                            <input type="text" name="table_number" placeholder="Enter Table Number e.g. 12" required>
+                            <span class="star">Nomor Meja</span>
+                            <input type="text" name="table_number" placeholder="Masukkan nomor meja, contoh: 12" required>
                             @foreach ($errors->get('validation-error-message') as $error)
                                 <div class="validation-error-message">{{ $error }}</div>
                             @endforeach
@@ -45,8 +45,8 @@
                         </div>
 
                         <div class="button-section">
-                            <input type="submit" value="Add Table">
-                            <a href="{{ route('customer-order') }}"><span>Cancel</span></a>
+                            <input type="submit" value="Tambah Meja">
+                            <a href="{{ route('customer-order') }}"><span>Batal</span></a>
                         </div>
 
                         <input type="hidden" name="_token" value="{{ csrf_token() }}" />
@@ -56,7 +56,7 @@
                     <div class="dining-table-section">
 
                         <div class="table-top">
-                            <h3>Dining Tables</h3>
+                            <h3>Daftar Meja</h3>
                         </div>
 
                         <table>
@@ -64,7 +64,7 @@
                             <thead>
                                 <tr>
                                     <th><input type="checkbox"></th>
-                                    <th>Table No.</th>
+                                    <th>Nomor Meja</th>
                                     <th>Status</th>
                                     <th></th>
                                 </tr>
@@ -77,12 +77,12 @@
                                         <td>{{ $table->table_name }}</td>
                                         <td>
                                             @if ($table->isOccupied)
-                                                Occupied
+                                                Terisi
                                             @else
-                                                Available
+                                                Kosong
                                             @endif
                                         </td>
-                                        <td><a href="#"><i class='bx bxs-pencil'></i><span>Edit</span></a></td>
+                                        <td><a href="#"><i class='bx bxs-pencil'></i><span>Ubah</span></a></td>
                                     </tr>
                                 @endforeach
                             </tbody>
